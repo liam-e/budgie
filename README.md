@@ -23,12 +23,6 @@ Budgie is a personal budgeting tool designed to help individuals easily track th
 - Easy-to-use interface for budgeting and financial planning
 - Secure authentication using JWT
 
-## Demo
-
-You can check out a live demo of the application here:
-
-[Live Demo](https://liamensbey.com/budgie/)
-
 ## Installation
 
 ### Prerequisites
@@ -87,7 +81,6 @@ The frontend is built with React and TailwindCSS for styling. It handles the use
 
 ## Links
 
-- [Live Demo](https://liamensbey.com/budgie/)
 - [Source Code](https://github.com/liam-e/budgie)
 
 ![Budgie Screenshot](budgie-screenshot.jpg)
