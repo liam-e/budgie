@@ -13,7 +13,7 @@ Budgie is a personal budgeting tool designed to help individuals easily track th
 - **Frontend**: React
 - **Styling**: TailwindCSS
 - **Authentication**: JWT Authentication
-- **Hosting**: Linux VPS with nginx
+- **Hosting**: none at the moment; the demo server was shut down in December 2026
 
 ## Features
 
@@ -28,7 +28,7 @@ Budgie is a personal budgeting tool designed to help individuals easily track th
 ### Prerequisites
 
 - .NET Core 8 SDK (version 8 or higher)
-- Node.js (version 16 or higher)
+- Node.js (version 18 or higher)
 - PostgreSQL
 
 ### To run in the app in development mode:
@@ -66,6 +66,9 @@ Budgie is a personal budgeting tool designed to help individuals easily track th
      ```bash
      npm run dev
      ```
+
+   The dev server sends `/api` to the old demo server, which is gone: in `vite.config.js`, change
+   the proxy `target` to `http://localhost:5000`.
 
 4. The application should now be running locally at [http://localhost:3000/budgie/](http://localhost:3000/budgie/).
 
