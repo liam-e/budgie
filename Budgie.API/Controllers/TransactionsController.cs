@@ -222,7 +222,9 @@ public class TransactionsController(BudgetContext context) : ControllerBase
                     }
                     catch (Exception ex)
                     {
-                        Console.WriteLine($"Failed to add transaction {transaction.Date}, {transaction.Description}, {transaction.Amount}: {ex.Message}");
+                        // Stop tracking it, or every later row would fail with it. Never log what's in a transaction.
+                        _context.Entry(transaction).State = EntityState.Detached;
+                        Console.WriteLine($"Skipped a CSV row: {ex.GetType().Name}");
                     }
                 }
             }

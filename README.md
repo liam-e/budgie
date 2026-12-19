@@ -1,6 +1,6 @@
 # Budgie
 
-An app aimed at simplifying budgeting
+A budget tracker that never asks for your bank login
 
 ## Overview
 
@@ -10,8 +10,8 @@ Budgie is a personal budgeting tool designed to help individuals easily track th
 
 - **Backend**: .NET Core API
 - **Database**: PostgreSQL
-- **Frontend**: React
-- **Styling**: TailwindCSS
+- **Frontend**: Next.js, React and TypeScript, with TanStack Query
+- **Styling**: Tailwind CSS
 - **Authentication**: JWT Authentication
 - **Hosting**: none at the moment; the demo server was shut down in December 2026
 
@@ -23,12 +23,21 @@ Budgie is a personal budgeting tool designed to help individuals easily track th
 - Easy-to-use interface for budgeting and financial planning
 - Secure authentication using JWT
 
+## Privacy
+
+- No ads, analytics or scripts from other companies.
+- Transactions from a connected bank go straight from the bank to the browser, and are never stored.
+- Bank keys are encrypted before they're stored, and passwords are hashed.
+
+The app's privacy page lists everything that's kept, and what isn't protected. Change
+`Client/src/app/(site)/privacy/page.tsx` whenever that changes.
+
 ## Installation
 
 ### Prerequisites
 
 - .NET Core 8 SDK (version 8 or higher)
-- Node.js (version 18 or higher)
+- Node.js (version 22 or higher)
 - PostgreSQL
 
 ### To run in the app in development mode:
@@ -52,7 +61,7 @@ Budgie is a personal budgeting tool designed to help individuals easily track th
      ./run.sh
      ```
 
-3. Set up the frontend (React app):
+3. Set up the frontend (Next.js app):
 
    - Navigate to the frontend folder:
      ```bash
@@ -67,10 +76,7 @@ Budgie is a personal budgeting tool designed to help individuals easily track th
      npm run dev
      ```
 
-   The dev server sends `/api` to the old demo server, which is gone: in `vite.config.js`, change
-   the proxy `target` to `http://localhost:5000`.
-
-4. The application should now be running locally at [http://localhost:3000/budgie/](http://localhost:3000/budgie/).
+4. The application should now be running locally at [http://localhost:3000/](http://localhost:3000/).
 
 ## Development
 
@@ -80,7 +86,13 @@ The backend is built using .NET Core API, and it is responsible for handling tra
 
 ### Frontend
 
-The frontend is built with React and TailwindCSS for styling. It handles the user interface and communicates with the backend to fetch and display financial data. You can find the frontend code in the `Client` folder.
+The frontend is a Next.js app in the `Client` folder. Its server passes `/api` on to the backend, at `API_URL` (see `.env.example`; the default is http://localhost:5000). Check a change with:
+
+```bash
+npm run typecheck && npm run lint && npm test && npm run build
+```
+
+The look is neo-brutalist: yellow pages, white panels, lime buttons, black strokes and hard shadows. The colours and shared styles are in `src/app/globals.css`, and the mascot is `src/components/Budgie.tsx`.
 
 ## Links
 

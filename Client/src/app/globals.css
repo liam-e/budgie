@@ -1,0 +1,91 @@
+@import "tailwindcss";
+
+/* Taken from the bird: yellow face, lime body, blue cheeks, black bars. */
+@theme inline {
+  --color-sun: #ffe500;
+  --color-lime: #b4f000;
+  --color-cheek: #8cc2ff;
+  --color-coral: #ff8470;
+  --color-gain: #156b00;
+  --color-loss: #b91c1c;
+
+  --font-display: var(--font-bowlby-one), Impact, sans-serif;
+  --font-sans: var(--font-hanken-grotesk), Arial, sans-serif;
+
+  --shadow-hard: 6px 6px 0 #000;
+  --shadow-hard-sm: 3px 3px 0 #000;
+}
+
+@layer base {
+  body {
+    @apply bg-sun font-sans text-black antialiased;
+  }
+
+  h1,
+  h2 {
+    @apply font-display leading-tight;
+  }
+
+  h3 {
+    @apply text-lg font-extrabold;
+  }
+
+  button:not(:disabled),
+  select {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 3px solid #1d4ed8;
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .panel {
+    @apply border-3 bg-white shadow-hard;
+  }
+
+  /* Pressing a button pushes it down onto its own shadow. */
+  .btn {
+    @apply inline-flex min-h-12 items-center justify-center gap-2 border-3 px-4 py-2 font-bold shadow-hard-sm;
+    @apply hover:translate-x-px hover:translate-y-px hover:shadow-[2px_2px_0_#000];
+    @apply active:translate-x-[3px] active:translate-y-[3px] active:shadow-none;
+    @apply disabled:pointer-events-none disabled:opacity-40;
+  }
+
+  .field {
+    @apply h-12 w-full border-3 bg-white px-3 aria-[invalid=true]:bg-coral/30;
+  }
+
+  .link {
+    @apply font-bold underline decoration-2 underline-offset-4 hover:bg-black hover:text-sun;
+  }
+
+  .toast {
+    @apply rounded-none! border-3! border-black! bg-lime! font-sans! font-bold! text-black! shadow-hard!;
+  }
+}
+
+.blink {
+  animation: blink 5s infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@keyframes blink {
+  0%,
+  96%,
+  100% {
+    transform: scaleY(1);
+  }
+  98% {
+    transform: scaleY(0.1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .blink {
+    animation: none;
+  }
+}

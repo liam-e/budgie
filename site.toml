@@ -2,4 +2,4 @@
 # reads it daily; the year and the link to a public repo are added by it.
 content = "Budgeting, simplified. Track spending, see where it goes."
 detail = "A personal budgeting app: record income and spending, sort transactions into categories and see where the money goes."
-technologies = ".NET · PostgreSQL · React"
+technologies = ".NET · PostgreSQL · Next.js"

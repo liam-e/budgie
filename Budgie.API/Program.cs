@@ -124,18 +124,6 @@ public class Program
             // options.SchemaFilter<UserLoginSchemaFilter>();
 
         });
-
-        services.AddCors(options =>
-        {
-            options.AddPolicy("AllowFrontend",
-                policy =>
-                {
-                    policy.WithOrigins("http://localhost:3000")
-                          .AllowAnyMethod()
-                          .AllowAnyHeader()
-                          .AllowCredentials();
-                });
-        });
     }
 
     private static void ConfigureMiddleware(WebApplication app)
@@ -150,8 +138,6 @@ public class Program
             app.UseHttpsRedirection();
         }
 
-        app.UseCors("AllowFrontend");
-
         app.UseAuthentication();
         app.UseAuthorization();
 
@@ -163,11 +149,13 @@ public class Program
         using var scope = app.Services.CreateScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<BudgetContext>();
 
+        // Development and tests start from the sample data every time. Anywhere else, the data is real.
+        if (app.Environment.IsDevelopment() || app.Environment.EnvironmentName == "Test")
+        {
+            dbContext.Database.EnsureDeleted();
+        }
 
-        // if (app.Environment.IsDevelopment() || app.Environment.EnvironmentName == "Test")
-        // {
-        dbContext.Database.EnsureDeleted();
+        // Creates the tables only if there are none. It doesn't change existing ones: that needs migrations.
         dbContext.Database.EnsureCreated();
-        // }
     }
 }

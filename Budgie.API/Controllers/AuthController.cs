@@ -30,7 +30,7 @@ public class AuthController : ControllerBase
             HttpOnly = true,
             IsEssential = true,
             Secure = true,
-            SameSite = SameSiteMode.None,
+            SameSite = SameSiteMode.Lax,
             Path = "/"
         };
     }

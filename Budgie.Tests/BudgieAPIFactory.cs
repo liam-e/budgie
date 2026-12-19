@@ -14,7 +14,7 @@ namespace Budgie.Tests;
 
 public class BudgieAPIFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _dbContainer = new PostgreSqlBuilder().Build();
+    private readonly PostgreSqlContainer _dbContainer = new PostgreSqlBuilder().WithDatabase("budgie_test").Build();
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -33,12 +33,6 @@ public class BudgieAPIFactory : WebApplicationFactory<Program>, IAsyncLifetime
                 var connection = serviceProvider.GetRequiredService<DbConnection>();
                 options.UseNpgsql(connection);
             });
-
-            using (var scope = services.BuildServiceProvider().CreateScope())
-            {
-                var context = scope.ServiceProvider.GetRequiredService<BudgetContext>();
-                context.Database.Migrate();
-            }
         });
     }
 

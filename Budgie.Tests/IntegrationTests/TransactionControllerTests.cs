@@ -119,7 +119,7 @@ public class TransactionsControllerTests : IClassFixture<BudgieAPIFactory>
         // Assert
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var responseString = await response.Content.ReadAsStringAsync();
-        Assert.Contains("Negative amounts cannot be direct credits or refunds.", responseString);
+        Assert.Contains("Credits cannot have a negative amount.", responseString);
     }
 
     [Fact]
@@ -144,6 +144,6 @@ public class TransactionsControllerTests : IClassFixture<BudgieAPIFactory>
         // Assert
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var responseString = await response.Content.ReadAsStringAsync();
-        Assert.Contains("Positive amounts cannot be purchases or international purchases.", responseString);
+        Assert.Contains("Expenses cannot have a positive amount.", responseString);
     }
 }

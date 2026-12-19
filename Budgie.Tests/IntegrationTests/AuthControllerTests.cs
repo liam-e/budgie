@@ -75,7 +75,7 @@ public class AuthControllerTests : IClassFixture<BudgieAPIFactory>
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
 
         var responseString = await response.Content.ReadAsStringAsync();
-        Assert.Contains("missing required properties, including the following: firstName", responseString);
+        Assert.Contains("missing required properties including: 'firstName'", responseString);
     }
 
     [Fact]
