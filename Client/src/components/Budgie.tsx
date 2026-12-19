@@ -37,13 +37,13 @@ const Budgie = ({ size, mood = "happy", className = "" }: BudgieProps) => (
     {/* Head */}
     <path
       d="M60 92 C52 40 82 12 118 12 C156 12 178 44 170 92 C166 112 148 108 142 118 C132 108 120 108 112 118 C102 108 92 108 84 116 C78 106 64 110 60 92Z"
-      fill="#FFE500"
+      fill="#FFE93D"
     />
 
     {/* Wing, with its bars */}
     <path
       d="M58 108 C34 138 36 180 66 206 C96 186 108 150 92 118 C82 106 68 102 58 108Z"
-      fill="#FFE500"
+      fill="#FFE93D"
     />
     <path
       d="M52 134 q10 10 20 0 q10 10 20 0 M48 156 q10 10 20 0 q9 10 19 0 M54 178 q9 9 18 0"
@@ -58,6 +58,18 @@ const Budgie = ({ size, mood = "happy", className = "" }: BudgieProps) => (
       <circle cx="140" cy="101" r="4.5" />
     </g>
 
+    {/* A padlock through the beak: this budgie doesn't repeat what it hears */}
+    {mood === "quiet" && (
+      <>
+        <path d="M151 106 V92 C151 76 175 76 175 92 V106" fill="none" />
+        <rect x="142" y="104" width="42" height="34" fill="#fff" />
+        <g fill="#000" stroke="none">
+          <circle cx="163" cy="117" r="5.5" />
+          <path d="M161 118 L159 130 H167 L165 118Z" />
+        </g>
+      </>
+    )}
+
     {/* Beak */}
     <path
       d="M140 60 C156 50 178 62 172 82 C170 92 162 96 156 94 C158 84 138 82 140 60Z"
@@ -65,15 +77,6 @@ const Budgie = ({ size, mood = "happy", className = "" }: BudgieProps) => (
     />
     {mood === "worried" && (
       <path d="M146 84 C142 94 150 102 157 94" fill="#fff" strokeWidth="5" />
-    )}
-
-    {/* A padlock through the beak: this budgie doesn't repeat what it hears */}
-    {mood === "quiet" && (
-      <>
-        <path d="M151 106 V92 C151 76 175 76 175 92 V106" fill="none" />
-        <rect x="142" y="104" width="42" height="34" fill="#fff" />
-        <path d="M163 117 v8" />
-      </>
     )}
 
     {/* Eye */}

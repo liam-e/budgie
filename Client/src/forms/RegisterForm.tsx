@@ -72,13 +72,13 @@ const RegisterForm = () => {
         label="New password"
         type="password"
         autoComplete="new-password"
-        hint="At least 8 letters and numbers, with one of each. Don't reuse your bank's."
+        hint="At least 8 characters, with a letter and a number. Don't reuse your bank's."
         error={errors.password?.message}
         {...register("password", {
           required: "Choose a password",
           pattern: {
-            value: /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{8,}$/,
-            message: "Use 8 or more letters and numbers, with one of each",
+            value: /^(?=.*[A-Za-z])(?=.*\d).{8,72}$/,
+            message: "Use 8 to 72 characters, with a letter and a number",
           },
         })}
       />

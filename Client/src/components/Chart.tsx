@@ -46,7 +46,7 @@ const Chart = ({ transactions, periodType }: ChartProps) => (
         />
         <Tooltip
           formatter={(value) => formatCurrency(Number(value))}
-          cursor={{ fill: "#ffe500" }}
+          cursor={{ fill: "#ffe93d" }}
           contentStyle={{ border: "3px solid #000", fontWeight: 700 }}
           itemStyle={{ color: "#000" }}
         />

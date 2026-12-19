@@ -131,4 +131,23 @@ public class AuthControllerTests : IClassFixture<BudgieAPIFactory>
             Assert.Contains("expires=", cookie.ToLower());  // Ensuring that the expiration is set
         });
     }
+
+    [Fact]
+    public async Task Test_Password_CanHaveSymbols()
+    {
+        const string email = "symbols@example.com";
+        const string password = "pass word-1!@#é";
+        StringContent Json(object body) => new(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json");
+
+        var registered = await _client.PostAsync("/api/Auth/register",
+            Json(new { Email = email, Password = password, ConfirmPassword = password, FirstName = "Sym" }));
+        Assert.Equal(HttpStatusCode.OK, registered.StatusCode);
+
+        var loggedIn = await _client.PostAsync("/api/Auth/login", Json(new { Email = email, Password = password }));
+        Assert.Equal(HttpStatusCode.OK, loggedIn.StatusCode);
+
+        var refused = await _client.PostAsync("/api/Auth/login", Json(new { Email = email, Password = "pass word-1!@#e" }));
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        Assert.Contains("Login unsuccessful", await refused.Content.ReadAsStringAsync());
+    }
 }

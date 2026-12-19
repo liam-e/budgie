@@ -36,8 +36,8 @@ public class UserRegisterDTO
     [Required(ErrorMessage = "Email is required.")]
     public required string Email { get; set; }
 
-    [MinLength(8)]
-    [RegularExpression(@"^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{8,}$", ErrorMessage = "Password must have a minimum of 8 characters with at least one letter and one number.")]
+    // Symbols and spaces are welcome. bcrypt ignores everything after 72 bytes.
+    [RegularExpression(@"^(?=.*[A-Za-z])(?=.*\d).{8,72}$", ErrorMessage = "Use 8 to 72 characters, with at least one letter and one number.")]
     public required string Password { get; set; }
 
     [Compare("Password", ErrorMessage = "The password and confirmation password do not match.")]
@@ -55,9 +55,7 @@ public class UserLoginDTO
     [Required(ErrorMessage = "Email is required.")]
     public required string Email { get; set; }
 
-    [MinLength(8)]
     [Required(ErrorMessage = "Password is required.")]
-    [RegularExpression(@"^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{8,}$", ErrorMessage = "Password must have a minimum of 8 characters with at least one letter and one number.")]
     public required string Password { get; set; }
 }
 
