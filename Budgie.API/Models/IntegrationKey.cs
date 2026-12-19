@@ -8,7 +8,8 @@ using System.ComponentModel.DataAnnotations;
 public class ValidSourceAttribute : ValidationAttribute
 {
     private readonly string[] _allowedSources = [
-        "Up"
+        "Up",
+        "Akahu"
     ];
 
     protected override ValidationResult? IsValid(object? value, ValidationContext validationContext)

@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { mapAkahuTransaction } from "@/banks/akahu";
+import { mapUpTransaction } from "@/banks/up";
 import type { Transaction } from "@/types";
 import { sumByCategory, sumByPeriod, sumExpenses, sumIncome } from "./calc";
 import { filterByDateRange, formatPeriod, getPeriod } from "./dates";
-import { mapUpTransaction } from "./feeds";
 import {
   formatAmountInput,
   formatCurrency,
@@ -115,4 +116,34 @@ test("a transaction from Up", () => {
     amount: -12.5,
     categoryId: "pubs-bars-and-alcohol",
   });
+});
+
+test.each([
+  ["EFTPOS", -80, "Supermarkets and grocery stores", "Food", "groceries"],
+  ["EFTPOS", -5, "Cafes and restaurants", "Lifestyle", "restaurants-and-cafes"],
+  ["EFTPOS", -5, "Cinemas", "Lifestyle", "events-and-gigs"],
+  ["EFTPOS", 80, "Supermarkets and grocery stores", "Food", "groceries"], // a refund
+  ["DIRECT CREDIT", 3000, "Salary or wages", undefined, "direct-credit"],
+  ["INTEREST", 2, "Interest", undefined, "investments"],
+  ["TRANSFER", 50, undefined, undefined, "transfer"],
+  ["DIRECT CREDIT", 50, undefined, undefined, "direct-credit"],
+  ["DEBIT", -50, undefined, undefined, "none"],
+])("Akahu: %s of %d for %s", (type, amount, name, group, categoryId) => {
+  const mapped = mapAkahuTransaction(
+    {
+      date: "2026-12-18T11:00:00.000Z",
+      description: "Test",
+      amount,
+      type,
+      category: name
+        ? {
+            name,
+            groups: group ? { personal_finance: { name: group } } : undefined,
+          }
+        : undefined,
+    },
+    1,
+    1,
+  );
+  expect(mapped).toMatchObject({ amount, currency: "NZD", categoryId });
 });

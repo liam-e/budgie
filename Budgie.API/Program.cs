@@ -19,13 +19,6 @@ public class Program
     {
         var builder = WebApplication.CreateBuilder(args);
 
-        string environment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") ?? "Development";
-
-        if (environment == "Production")
-        {
-            builder.Host.UseContentRoot("/var/www/budgieapi");
-        }
-
         ConfigureServices(builder.Services, builder.Configuration);
 
         var app = builder.Build();

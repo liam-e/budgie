@@ -14,11 +14,13 @@ public class BudgetContext : DbContext
     public required DbSet<BudgetLimit> BudgetLimits { get; set; }
 
     private readonly string _dataFilePath;
+    private readonly bool _hasSampleData;
 
     public BudgetContext(DbContextOptions<BudgetContext> options, IWebHostEnvironment env)
         : base(options)
     {
         _dataFilePath = Path.Combine(env.ContentRootPath, "Data");
+        _hasSampleData = env.IsDevelopment() || env.EnvironmentName == "Test";
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -85,7 +87,7 @@ public class BudgetContext : DbContext
         modelBuilder.Entity<IntegrationKey>(entity =>
         {
             entity.HasKey(ik => ik.Id);
-            entity.HasIndex(ik => ik.Source).IsUnique();
+            entity.HasIndex(ik => new { ik.UserId, ik.Source }).IsUnique();
         });
 
         SeedData(modelBuilder);
@@ -98,6 +100,9 @@ public class BudgetContext : DbContext
 
         var categories = LoadCategoriesFromCsv(Path.Combine(_dataFilePath, "SeedData", "Categories.csv"), transactionTypes);
         modelBuilder.Entity<Category>().HasData(categories);
+
+        // The sample users' passwords are public, so they must never be in a real database.
+        if (!_hasSampleData) return;
 
         var users = LoadUsersFromCsv(Path.Combine(_dataFilePath, "SeedData", "Users.csv"));
         modelBuilder.Entity<User>().HasData(users);

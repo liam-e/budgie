@@ -14,8 +14,8 @@ const options = [
   {
     href: "/connect-bank",
     icon: FaDatabase,
-    heading: "Connect Up",
-    text: "Use a key from the Up app. Transactions go straight to your browser.",
+    heading: "Connect a bank",
+    text: "Get your history automatically from Kiwibank and other New Zealand banks, or from Up.",
   },
   {
     href: "/add-transaction",

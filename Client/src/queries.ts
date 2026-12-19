@@ -1,7 +1,12 @@
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { apiRequest } from "./api";
-import type { BudgetLimit, Category, Transaction } from "./types";
-import { getIntegrationKey, getTransactionsFromFeed } from "./utils/feeds";
+import { banks } from "./banks";
+import type {
+  BudgetLimit,
+  Category,
+  IntegrationKey,
+  Transaction,
+} from "./types";
 import { getUserData } from "./utils/userData";
 
 // These only run in the browser: AuthGate renders nothing that uses them on the Next.js server.
@@ -15,10 +20,14 @@ const fetchCategories = async () => {
 const fetchTransactions = async () => {
   const user = getUserData();
   if (user?.integrationKeySource) {
-    const key = await getIntegrationKey(user.integrationKeySource);
-    if (!key) throw new Error("The key to your bank is missing.");
-    // Straight from the bank to this browser. The privacy page promises that.
-    return getTransactionsFromFeed(key, user.id);
+    const bank = banks.find((b) => b.id === user.integrationKeySource);
+    if (!bank) throw new Error("Budgie can't connect to that bank any more.");
+    const response = await apiRequest(`/IntegrationKeys?source=${bank.id}`);
+    // Never stored on Budgie's server. The privacy page promises that.
+    return bank.getTransactions(
+      (await response.json()) as IntegrationKey,
+      user.id,
+    );
   }
   const response = await apiRequest("/Transactions");
   return ((await response.json()) as { transactions: Transaction[] })
@@ -40,8 +49,12 @@ export const useCategories = () => {
 
 /** Newest first, from the connected bank if there is one. */
 export const useTransactions = () =>
-  useSuspenseQuery({ queryKey: ["transactions"], queryFn: fetchTransactions })
-    .data;
+  useSuspenseQuery({
+    queryKey: ["transactions"],
+    queryFn: fetchTransactions,
+    // Two years from a bank takes many requests, and banks only update a few times a day.
+    staleTime: 10 * 60_000,
+  }).data;
 
 /** Largest first. */
 export const useBudgetLimits = () =>

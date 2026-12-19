@@ -19,7 +19,7 @@ const stored = [
   },
   {
     what: "Transactions from a connected bank",
-    how: "Not kept. They go straight from your bank to your browser, and don’t pass through Budgie’s server.",
+    how: "Never stored or logged. From Up, they go straight to your browser. From a New Zealand bank, they pass through Budgie’s server on the way, because Akahu doesn’t accept requests from browsers.",
   },
   {
     what: "The key to a connected bank",
@@ -28,6 +28,7 @@ const stored = [
 ];
 
 const limits = [
+  "New Zealand banks are connected through Akahu, a separate company that’s accredited for open banking. It keeps its own copy of your transactions.",
   "The person who runs Budgie’s server could read the transactions stored there. They aren’t encrypted the way bank keys are.",
   "There’s no button to delete a whole account yet.",
 ];

@@ -1,159 +1,176 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
-import Image, { type StaticImageData } from "next/image";
-import { useState } from "react";
+import { useState, type SubmitEvent } from "react";
 import { FaTrash } from "react-icons/fa";
 import { apiRequest } from "@/api";
-import logoAnz from "@/assets/images/data-sources/logo-anz.png";
-import logoCommbank from "@/assets/images/data-sources/logo-commbank.png";
-import logoNab from "@/assets/images/data-sources/logo-nab.png";
-import logoUp from "@/assets/images/data-sources/logo-up.png";
-import logoWestpac from "@/assets/images/data-sources/logo-westpac.png";
 import { useAuth } from "@/auth";
+import { banks, type BankAccount } from "@/banks";
+import { akahu } from "@/banks/akahu";
 import Button from "@/components/Button";
 import Field from "@/components/Field";
 import FieldError from "@/components/FieldError";
 import PerchedPanel from "@/components/PerchedPanel";
 import { useRefetch } from "@/queries";
 import type { IntegrationKey } from "@/types";
-import { getAccounts, upBank, type UpAccount } from "@/utils/feeds";
 import { formatCurrency } from "@/utils/format";
 import { message } from "@/utils/message";
-
-const notYet: { name: string; logo: StaticImageData }[] = [
-  { name: "Westpac", logo: logoWestpac },
-  { name: "ANZ", logo: logoAnz },
-  { name: "CommBank", logo: logoCommbank },
-  { name: "NAB", logo: logoNab },
-];
 
 const ConnectBankPage = () => {
   const { user, setIntegrationKeySource } = useAuth();
   const refetchTransactions = useRefetch("transactions");
-  const [key, setKey] = useState("");
+  const [bank, setBank] = useState(akahu);
 
   const verify = useMutation({
-    mutationFn: () => getAccounts(upBank, key.trim()),
+    mutationFn: async (key: string) => ({
+      key,
+      accounts: await bank.getAccounts(key),
+    }),
   });
 
   const connect = useMutation({
-    mutationFn: ({ id }: UpAccount) =>
+    mutationFn: ({ key, account }: { key: string; account: BankAccount }) =>
       apiRequest("/IntegrationKeys", {
         method: "POST",
         body: JSON.stringify({
-          source: upBank.id,
-          key: key.trim(),
-          accountId: id,
+          source: bank.id,
+          key,
+          accountId: account.id,
         } satisfies IntegrationKey),
       }),
-    onSuccess: async (_, { attributes }) => {
-      setIntegrationKeySource(upBank.id);
-      setKey("");
+    onSuccess: async (_, { account }) => {
+      setIntegrationKeySource(bank.id);
       verify.reset();
       await refetchTransactions();
-      message(`Connected to ${attributes.displayName}.`);
+      message(`Connected to ${account.name}.`);
     },
   });
 
+  const connected = banks.find((b) => b.id === user?.integrationKeySource);
+
   const disconnect = useMutation({
-    mutationFn: () =>
-      apiRequest(`/IntegrationKeys?source=${upBank.id}`, { method: "DELETE" }),
+    mutationFn: (source: string) =>
+      apiRequest(`/IntegrationKeys?source=${source}`, { method: "DELETE" }),
     onSuccess: async () => {
       setIntegrationKeySource(null);
       await refetchTransactions();
-      message("Key deleted. You can also cancel it in the Up app.");
+      message("Key deleted.");
     },
     onError: () => message("The key couldn't be deleted. Try again."),
   });
 
+  const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const tokens = new FormData(event.currentTarget).getAll("token");
+    verify.mutate(tokens.map((token) => (token as string).trim()).join(" "));
+  };
+
+  if (connected) {
+    return (
+      <PerchedPanel title="Bank connected" mood="quiet">
+        <h2 className="mb-4 text-lg">{connected.name}</h2>
+        <p className="mb-6">
+          Your transactions are fetched each time you open Budgie, and never
+          stored here. To stop, delete the key. You can also cancel it where you
+          made it.
+        </p>
+        <Button
+          color="danger"
+          isLoading={disconnect.isPending}
+          onClick={() => disconnect.mutate(connected.id)}
+        >
+          <FaTrash aria-hidden="true" /> Delete key
+        </Button>
+      </PerchedPanel>
+    );
+  }
+
   return (
     <PerchedPanel title="Connect a bank" mood="quiet">
-      <div className="mb-4 flex items-center gap-3">
-        <Image src={logoUp} alt="" className="size-12 object-contain" />
-        <h2 className="text-xl">Up</h2>
-      </div>
-
-      {user?.integrationKeySource === upBank.id ? (
-        <>
-          <p className="mb-6">
-            Connected. Your key is encrypted, and your transactions go straight
-            from Up to this browser.
-          </p>
-          <Button
-            color="danger"
-            isLoading={disconnect.isPending}
-            onClick={() => disconnect.mutate()}
+      <h2 id="bank-label" className="mb-1.5 font-sans font-bold">
+        Where is your account?
+      </h2>
+      <div
+        role="radiogroup"
+        aria-labelledby="bank-label"
+        className="mb-6 divide-y-3 border-3"
+      >
+        {banks.map((b) => (
+          <label
+            key={b.id}
+            className="flex cursor-pointer items-center gap-3 p-3 hover:bg-sun has-checked:bg-lime"
           >
-            <FaTrash aria-hidden="true" /> Delete key
-          </Button>
-        </>
-      ) : (
-        <>
-          <form
-            className="flex flex-col items-start gap-5"
-            onSubmit={(event) => {
-              event.preventDefault();
-              verify.mutate();
-            }}
-          >
-            <Field
-              label="Personal access token"
-              type="password"
-              autoComplete="off"
-              hint="Make one in the Up app. It isn't your login, and you can cancel it there at any time. Budgie encrypts it before storing it."
-              required
-              value={key}
-              onChange={(e) => {
-                setKey(e.target.value);
+            <input
+              type="radio"
+              name="bank"
+              className="size-5 shrink-0 accent-black"
+              checked={b.id === bank.id}
+              onChange={() => {
+                setBank(b);
                 verify.reset();
               }}
-              error={
-                verify.data === null
-                  ? "Up didn't accept that token. Check it and try again."
-                  : verify.isError
-                    ? "Up can't be reached. Check your connection."
-                    : undefined
-              }
             />
-            <Button type="submit" isLoading={verify.isPending}>
-              Find accounts
-            </Button>
-          </form>
-
-          {verify.data && (
-            <div className="mt-8">
-              <h3 className="mb-3">Choose an account</h3>
-              <div className="flex flex-col items-start gap-3">
-                {verify.data.map((account) => (
-                  <Button
-                    key={account.id}
-                    color="plain"
-                    disabled={connect.isPending}
-                    onClick={() => connect.mutate(account)}
-                  >
-                    {account.attributes.displayName},{" "}
-                    {formatCurrency(Number(account.attributes.balance.value))}
-                  </Button>
-                ))}
-              </div>
-              <FieldError>{connect.error?.message}</FieldError>
-            </div>
-          )}
-        </>
-      )}
-
-      <div className="mt-10 border-t-3 pt-5">
-        <h2 className="mb-3 text-base">Not available yet</h2>
-        <ul className="flex flex-wrap gap-x-6 gap-y-3">
-          {notYet.map(({ name, logo }) => (
-            <li key={name} className="flex items-center gap-2">
-              <Image src={logo} alt="" className="size-8 object-contain" />
-              {name}
-            </li>
-          ))}
-        </ul>
+            {b.name}
+          </label>
+        ))}
       </div>
+
+      <form
+        key={bank.id}
+        className="flex flex-col gap-5"
+        onSubmit={handleSubmit}
+      >
+        <p>{bank.help} Budgie encrypts what you enter before storing it.</p>
+        {bank.tokens.map((label) => (
+          <Field
+            key={label}
+            label={label}
+            name="token"
+            type="password"
+            autoComplete="off"
+            required
+          />
+        ))}
+        <FieldError>
+          {verify.data?.accounts === null
+            ? "That wasn't accepted. Check that you copied all of it, and try again."
+            : verify.isError &&
+              "The bank can't be reached. Check your connection and try again."}
+        </FieldError>
+        <Button
+          type="submit"
+          className="self-start"
+          isLoading={verify.isPending}
+        >
+          Find accounts
+        </Button>
+      </form>
+
+      {verify.data?.accounts && (
+        <div className="mt-8">
+          <h3 className="mb-3">Choose an account</h3>
+          {verify.data.accounts.length === 0 && (
+            <p>
+              There are none with transactions. Connect one, then try again.
+            </p>
+          )}
+          <div className="flex flex-col items-start gap-3">
+            {verify.data.accounts.map((account) => (
+              <Button
+                key={account.id}
+                color="plain"
+                disabled={connect.isPending}
+                onClick={() =>
+                  connect.mutate({ key: verify.data.key, account })
+                }
+              >
+                {account.name}, {formatCurrency(account.balance)}
+              </Button>
+            ))}
+          </div>
+          <FieldError>{connect.error?.message}</FieldError>
+        </div>
+      )}
     </PerchedPanel>
   );
 };

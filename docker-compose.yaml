@@ -1,0 +1,37 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: budgie
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Make .env first, as the README shows}
+    volumes:
+      - data:/var/lib/postgresql/data
+    healthcheck:
+      test: pg_isready -U postgres -d budgie
+      interval: 3s
+      retries: 20
+    restart: unless-stopped
+
+  api:
+    build: Budgie.API
+    environment:
+      ConnectionStrings__DefaultConnection: Host=db;Database=budgie;Username=postgres;Password=${DB_PASSWORD}
+      AppSettings__Issuer: budgie
+      AppSettings__Audience: budgie
+      AppSettings__SecretKey: ${SECRET_KEY:?Make .env first, as the README shows}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  client:
+    build: Client
+    # Only this computer can open it.
+    ports:
+      - 127.0.0.1:${PORT:-3000}:3000
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  data:

@@ -26,13 +26,37 @@ Budgie is a personal budgeting tool designed to help individuals easily track th
 ## Privacy
 
 - No ads, analytics or scripts from other companies.
-- Transactions from a connected bank go straight from the bank to the browser, and are never stored.
+- Transactions from a connected bank are fetched when they're needed, and never stored or logged. From Up they go
+  straight to the browser. From New Zealand banks they come through [Akahu](https://www.akahu.nz), and pass through
+  Budgie's server, because Akahu doesn't accept requests from browsers.
 - Bank keys are encrypted before they're stored, and passwords are hashed.
 
 The app's privacy page lists everything that's kept, and what isn't protected. Change
 `Client/src/app/(site)/privacy/page.tsx` whenever that changes.
 
-## Installation
+## Run it yourself
+
+This needs only Docker. It keeps its data in a Docker volume, has no sample users, and can only be opened from the
+same computer.
+
+```bash
+git clone https://github.com/liam-e/budgie && cd budgie
+printf 'DB_PASSWORD=%s\nSECRET_KEY=%s\n' "$(openssl rand -hex 24)" "$(openssl rand -base64 48)" > .env
+docker compose up -d --build
+```
+
+Then open http://localhost:3000. Keep `.env`: without its `SECRET_KEY`, a stored bank key can't be read.
+
+### Connect a New Zealand bank
+
+1. Make a profile at [my.akahu.nz](https://my.akahu.nz). On its Developers page, create a personal app. It's free, and
+   gives access to your own accounts only, from two years back.
+2. On the same page, next to Accounts, choose Add, then your bank.
+3. In Budgie, choose Add data, then Connect a bank, and paste in the two tokens.
+
+Akahu refreshes the data about once a day.
+
+## Development setup
 
 ### Prerequisites
 

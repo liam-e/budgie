@@ -2,10 +2,10 @@
 
 - [ ] Use migrations outside development, so that the tables of an existing database can change. First make the
       sample data in `BudgetContext` the same every time: its dates and password hashes change on every start.
-- [ ] Leave the sample users out of a real database. `BudgetContext` adds them, with known passwords, everywhere.
-- [ ] Add Dockerfiles and an image workflow, so it can be hosted again. The old demo is gone.
-- [ ] Let more than one person connect Up: `IntegrationKeys` has a unique index on the source alone, not on the
-      user and the source.
+- [ ] Add an image workflow, so it can be hosted again. The old demo is gone.
+- [ ] Try the Akahu connection with a real bank. It's only been tested with a simulated one. The steps are in the
+      monorepo's `LIAM-TODO.md`.
+- [ ] Let people change the category of a transaction from a connected bank. That means storing the choice, but not
+      the transaction.
+- [ ] Show more than one account from a connected bank, without counting transfers between them as income and spending.
 - [ ] Add a way to delete an account. The privacy page says there isn't one yet.
-- [ ] Decide whether a transfer's category can change. `Test_PutTransaction_Invalid_TransferCategoryChange` expects
-      that it can't, but the API has no such rule, so the test fails.

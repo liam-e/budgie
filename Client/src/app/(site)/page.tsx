@@ -6,7 +6,7 @@ import RedirectIfSignedIn from "@/components/RedirectIfSignedIn";
 const promises = [
   {
     heading: "It won’t ask for your bank login",
-    body: "Upload a CSV, type transactions in, or connect Up with a key that you can cancel at any time.",
+    body: "Upload a CSV, type transactions in, or connect your bank with a key that you can cancel at any time.",
   },
   {
     heading: "Nobody is listening in",

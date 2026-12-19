@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 export default {
+  output: "standalone",
   typedRoutes: true,
   // The browser only ever talks to this server, so the API needs no CORS and its cookies are first-party.
   rewrites: () =>
