@@ -22,6 +22,10 @@ const stored = [
     how: "Never stored or logged. From Up, they go straight to your browser. From a New Zealand bank, they pass through Budgie’s server on the way, because Akahu doesn’t accept requests from browsers.",
   },
   {
+    what: "Categories you choose for bank transactions",
+    how: "Kept on Budgie’s server with the bank’s reference number for each, but not its date, amount or description. Deleting the bank’s key deletes them too.",
+  },
+  {
     what: "The key to a connected bank",
     how: "Encrypted before it’s stored, and sent back only to your browser, to fetch your transactions. You can delete it here, or cancel it with your bank.",
   },
@@ -30,7 +34,7 @@ const stored = [
 const limits = [
   "New Zealand banks are connected through Akahu, a separate company that’s accredited for open banking. It keeps its own copy of your transactions.",
   "The person who runs Budgie’s server could read the transactions stored there. They aren’t encrypted the way bank keys are.",
-  "There’s no button to delete a whole account yet.",
+  "Deleting your account, from the account menu, deletes everything above at once. It can’t delete copies held by Akahu or your bank, or in a backup of the server.",
 ];
 
 const PrivacyPage = () => (

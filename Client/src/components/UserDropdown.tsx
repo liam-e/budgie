@@ -13,6 +13,7 @@ const links: { href: Route; text: string }[] = [
   { href: "/budget-limits", text: "Budget limits" },
   { href: "/categories", text: "Categories" },
   { href: "/privacy", text: "Privacy" },
+  { href: "/delete-account", text: "Delete account" },
 ];
 
 const itemClass =

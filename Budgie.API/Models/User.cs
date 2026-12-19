@@ -59,6 +59,11 @@ public class UserLoginDTO
     public required string Password { get; set; }
 }
 
+public class DeleteAccountDTO
+{
+    public required string Password { get; set; }
+}
+
 public class UserResponseDTO
 {
     public long Id { get; set; }

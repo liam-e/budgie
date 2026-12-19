@@ -2,24 +2,25 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { useState, type SubmitEvent } from "react";
-import { FaTrash } from "react-icons/fa";
 import { apiRequest } from "@/api";
 import { useAuth } from "@/auth";
 import { banks, type BankAccount } from "@/banks";
 import { akahu } from "@/banks/akahu";
+import AccountPicker from "@/components/AccountPicker";
 import Button from "@/components/Button";
+import ConnectedBank from "@/components/ConnectedBank";
 import Field from "@/components/Field";
 import FieldError from "@/components/FieldError";
 import PerchedPanel from "@/components/PerchedPanel";
 import { useRefetch } from "@/queries";
 import type { IntegrationKey } from "@/types";
-import { formatCurrency } from "@/utils/format";
 import { message } from "@/utils/message";
 
 const ConnectBankPage = () => {
   const { user, setIntegrationKeySource } = useAuth();
   const refetchTransactions = useRefetch("transactions");
   const [bank, setBank] = useState(akahu);
+  const [problem, setProblem] = useState("");
 
   const verify = useMutation({
     mutationFn: async (key: string) => ({
@@ -29,35 +30,24 @@ const ConnectBankPage = () => {
   });
 
   const connect = useMutation({
-    mutationFn: ({ key, account }: { key: string; account: BankAccount }) =>
+    mutationFn: ({ key, accounts }: { key: string; accounts: BankAccount[] }) =>
       apiRequest("/IntegrationKeys", {
         method: "POST",
         body: JSON.stringify({
           source: bank.id,
           key,
-          accountId: account.id,
+          accountIds: accounts.map((a) => a.id),
         } satisfies IntegrationKey),
       }),
-    onSuccess: async (_, { account }) => {
+    onSuccess: async (_, { accounts }) => {
       setIntegrationKeySource(bank.id);
       verify.reset();
       await refetchTransactions();
-      message(`Connected to ${account.name}.`);
+      message(`Connected to ${accounts.map((a) => a.name).join(", ")}.`);
     },
   });
 
   const connected = banks.find((b) => b.id === user?.integrationKeySource);
-
-  const disconnect = useMutation({
-    mutationFn: (source: string) =>
-      apiRequest(`/IntegrationKeys?source=${source}`, { method: "DELETE" }),
-    onSuccess: async () => {
-      setIntegrationKeySource(null);
-      await refetchTransactions();
-      message("Key deleted.");
-    },
-    onError: () => message("The key couldn't be deleted. Try again."),
-  });
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -65,25 +55,7 @@ const ConnectBankPage = () => {
     verify.mutate(tokens.map((token) => (token as string).trim()).join(" "));
   };
 
-  if (connected) {
-    return (
-      <PerchedPanel title="Bank connected" mood="quiet">
-        <h2 className="mb-4 text-lg">{connected.name}</h2>
-        <p className="mb-6">
-          Your transactions are fetched each time you open Budgie, and never
-          stored here. To stop, delete the key. You can also cancel it where you
-          made it.
-        </p>
-        <Button
-          color="danger"
-          isLoading={disconnect.isPending}
-          onClick={() => disconnect.mutate(connected.id)}
-        >
-          <FaTrash aria-hidden="true" /> Delete key
-        </Button>
-      </PerchedPanel>
-    );
-  }
+  if (connected) return <ConnectedBank bank={connected} />;
 
   return (
     <PerchedPanel title="Connect a bank" mood="quiet">
@@ -148,27 +120,24 @@ const ConnectBankPage = () => {
 
       {verify.data?.accounts && (
         <div className="mt-8">
-          <h3 className="mb-3">Choose an account</h3>
-          {verify.data.accounts.length === 0 && (
-            <p>
-              There are none with transactions. Connect one, then try again.
-            </p>
-          )}
-          <div className="flex flex-col items-start gap-3">
-            {verify.data.accounts.map((account) => (
-              <Button
-                key={account.id}
-                color="plain"
-                disabled={connect.isPending}
-                onClick={() =>
-                  connect.mutate({ key: verify.data.key, account })
-                }
-              >
-                {account.name}, {formatCurrency(account.balance)}
-              </Button>
-            ))}
-          </div>
-          <FieldError>{connect.error?.message}</FieldError>
+          <h3 className="mb-3">Choose your accounts</h3>
+          <p className="mb-4">
+            With more than one, money you move between them isn&rsquo;t counted
+            as income or spending.
+          </p>
+          <AccountPicker
+            accounts={verify.data.accounts}
+            chosen={verify.data.accounts.map((a) => a.id)}
+            submitText="Connect"
+            isLoading={connect.isPending}
+            onSubmit={(accounts) => {
+              setProblem(accounts.length ? "" : "Choose at least one account.");
+              if (accounts.length) {
+                connect.mutate({ key: verify.data.key, accounts });
+              }
+            }}
+          />
+          <FieldError>{problem || connect.error?.message}</FieldError>
         </div>
       )}
     </PerchedPanel>

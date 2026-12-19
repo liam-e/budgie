@@ -6,6 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import { FaEdit, FaTrash } from "react-icons/fa";
 import { apiRequest } from "@/api";
 import { useAuth } from "@/auth";
+import BankCategoryForm from "@/components/BankCategoryForm";
 import Button from "@/components/Button";
 import CategoryIcon from "@/components/CategoryIcon";
 import LinkButton from "@/components/LinkButton";
@@ -39,8 +40,8 @@ const TransactionPage = () => {
 
   if (!transaction) return <TransactionNotFound />;
 
-  // Transactions from a connected bank aren't stored here, so they can't be changed.
-  const canEdit = !user?.integrationKeySource;
+  // Those from a connected bank aren't stored here, so only their category can be changed.
+  const isFromBank = !!user?.integrationKeySource;
 
   return (
     <PerchedPanel title={formatCurrency(transaction.amount)}>
@@ -64,7 +65,17 @@ const TransactionPage = () => {
         </div>
       </dl>
 
-      {canEdit && (
+      {transaction.isInternal && (
+        <p className="mb-6">
+          This looks like money moved between your own accounts, so it
+          isn&rsquo;t counted as income or spending. If it&rsquo;s something
+          else, choose a category.
+        </p>
+      )}
+
+      {isFromBank ? (
+        <BankCategoryForm transaction={transaction} />
+      ) : (
         <div className="flex gap-4">
           <LinkButton href={`/transactions/${transaction.id}/edit` as Route}>
             <FaEdit aria-hidden="true" /> Edit

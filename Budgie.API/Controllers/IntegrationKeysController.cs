@@ -49,7 +49,7 @@ public class IntegrationKeysController : ControllerBase
             User = user,
             Source = integrationKey.Source,
             EncryptedKey = encryptedKey,
-            AccountId = integrationKey.AccountId
+            AccountIds = integrationKey.AccountIds
         });
 
         // Set the IntegrationKeySource to the source of the newly added key
@@ -84,7 +84,29 @@ public class IntegrationKeysController : ControllerBase
 
         var decryptedKey = EncryptionHelper.DecryptKey(integrationKey!.EncryptedKey, secretKey);
 
-        return Ok(new { message = "IntegrationKey retrieved successfully", source, accountId = integrationKey.AccountId, key = decryptedKey });
+        return Ok(new { message = "IntegrationKey retrieved successfully", source, accountIds = integrationKey.AccountIds, key = decryptedKey });
+    }
+
+    /// <summary>Changes which accounts are shown.</summary>
+    [HttpPut]
+    public async Task<IActionResult> PutAccounts(IntegrationKeyAccountsDTO accounts)
+    {
+        if (!long.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+        {
+            return BadRequest(new { error = "Invalid user ID format" });
+        }
+
+        var integrationKey = await _context.IntegrationKeys
+            .FirstOrDefaultAsync(k => k.UserId == userId && k.Source == accounts.Source);
+        if (integrationKey == null)
+        {
+            return NotFound(new { error = "IntegrationKey not found" });
+        }
+
+        integrationKey.AccountIds = accounts.AccountIds;
+        await _context.SaveChangesAsync();
+
+        return NoContent();
     }
 
     [HttpDelete]
@@ -107,8 +129,9 @@ public class IntegrationKeysController : ControllerBase
             return NotFound(new { error = "IntegrationKey not found" });
         }
 
-        // Delete the integration key
+        // Delete the integration key, and all else that is kept about that bank
         user.IntegrationKeys.Remove(integrationKey);
+        _context.BankCategories.RemoveRange(_context.BankCategories.Where(c => c.UserId == userId && c.Source == source));
 
         // Set the IntegrationKeySource to the next newest key if one exists
         var nextKey = user.IntegrationKeys.OrderByDescending(t => t.CreatedAt).FirstOrDefault();

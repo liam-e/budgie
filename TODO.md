@@ -1,9 +1,4 @@
 # To do
 
-- [ ] Use migrations outside development, so that the tables of an existing database can change. First make the
-      sample data in `BudgetContext` the same every time: its dates and password hashes change on every start.
-- [ ] Add an image workflow, so it can be hosted again. The old demo is gone.
-- [ ] Let people change the category of a transaction from a connected bank. That means storing the choice, but not
-      the transaction.
-- [ ] Show more than one account from a connected bank, without counting transfers between them as income and spending.
-- [ ] Add a way to delete an account. The privacy page says there isn't one yet.
+- [ ] Host it again, if wanted. The images are published, but nothing runs them, and the old demo is gone.
+- [ ] Try two or more accounts with a real bank, and see whether transfers between them are found.

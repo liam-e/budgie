@@ -24,7 +24,7 @@ public class IntegrationKeysControllerTests(BudgieAPIFactory factory) : IClassFi
         foreach (var (client, key) in new[] { (first, "app_token_1 user_token_1"), (second, "app_token_2 user_token_2") })
         {
             var response = await client.PostAsync("/api/IntegrationKeys",
-                Json(new { Source = "Akahu", Key = key, AccountId = "acc_1" }));
+                Json(new { Source = "Akahu", Key = key, AccountIds = new[] { "acc_1" } }));
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         }
 
@@ -43,7 +43,39 @@ public class IntegrationKeysControllerTests(BudgieAPIFactory factory) : IClassFi
     {
         var client = await LogIn("user@example.com", "password1");
         var response = await client.PostAsync("/api/IntegrationKeys",
-            Json(new { Source = "Other", Key = "key", AccountId = "1" }));
+            Json(new { Source = "Other", Key = "key", AccountIds = new[] { "1" } }));
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Test_AccountsAndCategories_CanBeChosen_AndGoWithTheKey()
+    {
+        var client = await LogIn("user@example.com", "password1");
+        var other = await LogIn("user2@example.com", "password2");
+        var choice = Json(new { Source = "Akahu", TransactionId = "trans_1", CategoryId = "groceries" });
+        Assert.Equal(HttpStatusCode.NotFound, (await client.PutAsync("/api/BankCategories", choice)).StatusCode);
+
+        var none = Json(new { Source = "Akahu", Key = "a b", AccountIds = Array.Empty<string>() });
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsync("/api/IntegrationKeys", none)).StatusCode);
+        var key = Json(new { Source = "Akahu", Key = "a b", AccountIds = new[] { "acc_1" } });
+        (await client.PostAsync("/api/IntegrationKeys", key)).EnsureSuccessStatusCode();
+
+        var accounts = Json(new { Source = "Akahu", AccountIds = new[] { "acc_1", "acc_2" } });
+        (await client.PutAsync("/api/IntegrationKeys", accounts)).EnsureSuccessStatusCode();
+        Assert.Contains("""["acc_1","acc_2"]""", await client.GetStringAsync("/api/IntegrationKeys?source=Akahu"));
+
+        foreach (var category in new[] { "groceries", "fuel" })
+        {
+            var body = Json(new { Source = "Akahu", TransactionId = "trans_1", CategoryId = category });
+            (await client.PutAsync("/api/BankCategories", body)).EnsureSuccessStatusCode();
+        }
+        Assert.Equal("""{"trans_1":"fuel"}""", await client.GetStringAsync("/api/BankCategories?source=Akahu"));
+        Assert.Equal("{}", await other.GetStringAsync("/api/BankCategories?source=Akahu"));
+
+        var unknown = Json(new { Source = "Akahu", TransactionId = "trans_1", CategoryId = "nothing-like-it" });
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsync("/api/BankCategories", unknown)).StatusCode);
+
+        (await client.DeleteAsync("/api/IntegrationKeys?source=Akahu")).EnsureSuccessStatusCode();
+        Assert.Equal("{}", await client.GetStringAsync("/api/BankCategories?source=Akahu"));
     }
 }

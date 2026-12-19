@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useAuth } from "@/auth";
 import Chart from "@/components/Chart";
 import LinkButton from "@/components/LinkButton";
 import NoTransactions from "@/components/NoTransactions";
@@ -13,16 +12,12 @@ import { useTransactions } from "@/queries";
 import type { PeriodType } from "@/types";
 
 const DashboardPage = () => {
-  const { user } = useAuth();
   const transactions = useTransactions();
   const [periodType, setPeriodType] = useState<PeriodType>("monthly");
 
   if (transactions.length === 0) return <NoTransactions />;
 
-  // Those from a connected bank aren't stored here, so their categories can't be changed.
-  const uncategorized = user?.integrationKeySource
-    ? []
-    : transactions.filter((t) => t.categoryId === "none");
+  const uncategorized = transactions.filter((t) => t.categoryId === "none");
 
   return (
     <>

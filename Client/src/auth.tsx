@@ -11,10 +11,11 @@ interface Auth {
   isLoading: boolean;
   /** Null if nobody is signed in. */
   user: User | null;
-  /** These three throw an Error if they fail. */
+  /** These four throw an Error if they fail. */
   logIn: (credentials: Credentials) => Promise<void>;
   signUp: (newUser: NewUser) => Promise<void>;
   logOut: () => Promise<void>;
+  deleteAccount: (password: string) => Promise<void>;
   setIntegrationKeySource: (source: string | null) => void;
 }
 
@@ -79,6 +80,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         signUp: (newUser) => signInWith("/Auth/register", newUser),
         logOut: async () => {
           await apiRequest("/Auth/logout", { method: "POST" });
+          updateUser(null);
+        },
+        deleteAccount: async (password) => {
+          await apiRequest("/Auth/delete", {
+            method: "POST",
+            body: JSON.stringify({ password }),
+          });
           updateUser(null);
         },
         setIntegrationKeySource: (source) => {

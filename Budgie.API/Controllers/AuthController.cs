@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using System.Text;
 using Budgie.API.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
@@ -163,6 +164,34 @@ public class AuthController : ControllerBase
         ExpireToken(HttpContext, isRefreshToken: true);
 
         return Ok(new { message = "Logged out successfully" });
+    }
+
+    /// <summary>Deletes the account and everything in it. Asks for the password, in case someone else is at the
+    /// computer.</summary>
+    [Authorize]
+    [HttpPost("delete")]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> DeleteAccount([FromBody] DeleteAccountDTO request)
+    {
+        if (!long.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+        {
+            return BadRequest(new { error = "Invalid user ID format" });
+        }
+
+        var user = await _context.Users.FindAsync(userId);
+        if (user == null || !BCrypt.Net.BCrypt.Verify(request.Password, user.PasswordHash))
+        {
+            return BadRequest(new { error = "That isn't your password." });
+        }
+
+        // The database deletes all that belongs to the user with them.
+        _context.Users.Remove(user);
+        await _context.SaveChangesAsync();
+
+        ExpireToken(HttpContext);
+        ExpireToken(HttpContext, isRefreshToken: true);
+        return NoContent();
     }
 
     [HttpGet("status")]

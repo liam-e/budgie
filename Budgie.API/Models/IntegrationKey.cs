@@ -37,7 +37,8 @@ public class IntegrationKey
 
     public required string EncryptedKey { get; set; }
 
-    public required string AccountId { get; set; }
+    /// <summary>The accounts to show, by the bank's ids for them.</summary>
+    public required string[] AccountIds { get; set; }
 
     [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
     public DateTime CreatedAt { get; set; }
@@ -53,5 +54,14 @@ public class IntegrationKeyDTO
 
     public required string Key { get; set; }
 
-    public required string AccountId { get; set; }
+    [MinLength(1, ErrorMessage = "Choose at least one account.")]
+    public required string[] AccountIds { get; set; }
+}
+
+public class IntegrationKeyAccountsDTO
+{
+    public required string Source { get; set; }
+
+    [MinLength(1, ErrorMessage = "Choose at least one account.")]
+    public required string[] AccountIds { get; set; }
 }

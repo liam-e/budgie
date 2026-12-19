@@ -40,6 +40,10 @@ export interface NewTransaction {
 export interface Transaction extends NewTransaction {
   id: number;
   userId: number;
+  /** The bank's own id for it. Only if it comes from a connected bank. */
+  bankId?: string;
+  /** Between two of the connected accounts, so it's neither income nor spending. */
+  isInternal?: boolean;
 }
 
 export interface NewBudgetLimit {
@@ -56,5 +60,5 @@ export interface BudgetLimit extends NewBudgetLimit {
 export interface IntegrationKey {
   source: string;
   key: string;
-  accountId: string;
+  accountIds: string[];
 }

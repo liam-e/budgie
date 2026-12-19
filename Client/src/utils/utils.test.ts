@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { mapAkahuTransaction } from "@/banks/akahu";
+import { findTransfers, type AccountMovement } from "@/banks/transfers";
 import { mapUpTransaction } from "@/banks/up";
 import type { Transaction } from "@/types";
 import { sumByCategory, sumByPeriod, sumExpenses, sumIncome } from "./calc";
@@ -71,6 +72,17 @@ describe("sums", () => {
     expect(sumExpenses(transactions)).toBe(35.5);
   });
 
+  test("money moved between your own accounts isn't counted", () => {
+    const moved = { ...transaction("2026-02-05", -500), isInternal: true };
+    const all = [...transactions, moved, { ...moved, amount: 500 }];
+    expect(sumIncome(all)).toBe(100);
+    expect(sumExpenses(all)).toBe(35.5);
+    expect(sumByCategory(all)).toEqual(sumByCategory(transactions));
+    expect(sumByPeriod(all, "monthly")).toEqual(
+      sumByPeriod(transactions, "monthly"),
+    );
+  });
+
   test("by category", () => {
     expect(sumByCategory(transactions).get("groceries")).toBe(-30);
   });
@@ -98,6 +110,7 @@ test("an amount survives being typed and read back", () => {
 test("a transaction from Up", () => {
   const mapped = mapUpTransaction(
     {
+      id: "up_1",
       attributes: {
         createdAt: "2026-02-01T10:00:00+11:00",
         rawText: null,
@@ -112,6 +125,7 @@ test("a transaction from Up", () => {
   );
   expect(mapped).toMatchObject({
     id: 7,
+    bankId: "up_1",
     description: "Pub",
     amount: -12.5,
     categoryId: "pubs-bars-and-alcohol",
@@ -131,6 +145,7 @@ test.each([
 ])("Akahu: %s of %d for %s", (type, amount, name, group, categoryId) => {
   const mapped = mapAkahuTransaction(
     {
+      _id: "trans_1",
       date: "2026-12-18T11:00:00.000Z",
       description: "Test",
       amount,
@@ -146,4 +161,54 @@ test.each([
     1,
   );
   expect(mapped).toMatchObject({ amount, currency: "NZD", categoryId });
+});
+
+describe("transfers between your own accounts", () => {
+  const movement = (
+    bankId: string,
+    accountId: string,
+    day: number,
+    amount: number,
+    canBeTransfer = true,
+  ): AccountMovement => ({
+    bankId,
+    accountId,
+    date: `2026-12-${String(day).padStart(2, "0")}T11:00:00.000Z`,
+    amount,
+    canBeTransfer,
+  });
+
+  test.each<[string, AccountMovement[], string[]]>([
+    [
+      "a pair, a day apart",
+      [movement("a", "1", 1, -50.1), movement("b", "2", 2, 50.1)],
+      ["a", "b"],
+    ],
+    [
+      "not within one account",
+      [movement("a", "1", 1, -50), movement("b", "1", 1, 50)],
+      [],
+    ],
+    [
+      "not too far apart",
+      [movement("a", "1", 1, -50), movement("b", "2", 9, 50)],
+      [],
+    ],
+    [
+      "not a purchase",
+      [movement("a", "1", 1, -50, false), movement("b", "2", 1, 50)],
+      [],
+    ],
+    [
+      "each only once, with the nearest",
+      [
+        movement("late", "2", 4, 50),
+        movement("a", "1", 1, -50),
+        movement("near", "2", 1, 50),
+      ],
+      ["a", "near"],
+    ],
+  ])("%s", (_, movements, expected) => {
+    expect([...findTransfers(movements)].sort()).toEqual(expected);
+  });
 });

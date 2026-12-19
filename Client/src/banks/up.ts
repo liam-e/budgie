@@ -14,6 +14,7 @@ interface UpAccount {
 }
 
 interface UpTransaction {
+  id: string;
   attributes: {
     createdAt: string;
     rawText: string | null;
@@ -21,7 +22,11 @@ interface UpTransaction {
     transactionType: string | null;
     amount: { valueInBaseUnits: number; currencyCode: string };
   };
-  relationships: { category: { data: { id: string } | null } };
+  relationships: {
+    category: { data: { id: string } | null };
+    /** The other account, if it's a transfer between the customer's own. */
+    transferAccount?: { data: { id: string } | null };
+  };
 }
 
 interface UpPage<T> {
@@ -50,12 +55,13 @@ const mapUpCategory = (category: string | null) => {
 };
 
 export const mapUpTransaction = (
-  { attributes, relationships }: UpTransaction,
+  { id: bankId, attributes, relationships }: UpTransaction,
   id: number,
   userId: number,
 ): Transaction => ({
   id,
   userId,
+  bankId,
   date: new Date(attributes.createdAt).toISOString(),
   description: attributes.rawText ?? attributes.description,
   amount: attributes.amount.valueInBaseUnits / 100,
@@ -79,10 +85,7 @@ const getAccounts = async (key: string) => {
 };
 
 /** Transactions since the start of the month two months ago. */
-const getTransactions = async (
-  { accountId, key }: IntegrationKey,
-  userId: number,
-) => {
+const getAccountTransactions = async (accountId: string, key: string) => {
   const params = new URLSearchParams({
     "page[size]": "100",
     "filter[since]": dayjs().subtract(2, "months").startOf("month").format(),
@@ -103,7 +106,30 @@ const getTransactions = async (
     url = page.links?.next ?? null;
   }
 
-  return transactions.map((t, id) => mapUpTransaction(t, id, userId));
+  return transactions;
+};
+
+const getTransactions = async (
+  { accountIds, key }: IntegrationKey,
+  userId: number,
+) => {
+  const accounts = await Promise.all(
+    accountIds.map((accountId) => getAccountTransactions(accountId, key)),
+  );
+
+  return accounts
+    .flat()
+    .sort(
+      (a, b) =>
+        Date.parse(b.attributes.createdAt) - Date.parse(a.attributes.createdAt),
+    )
+    .map((transaction, id) => {
+      const mapped = mapUpTransaction(transaction, id, userId);
+      const other = transaction.relationships.transferAccount?.data?.id;
+      return other && accountIds.includes(other)
+        ? { ...mapped, categoryId: "transfer", isInternal: true }
+        : mapped;
+    });
 };
 
 /** An Australian bank. The browser talks to it directly. */

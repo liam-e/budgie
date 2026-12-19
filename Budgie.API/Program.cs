@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using Swashbuckle.AspNetCore.Filters;
+using Budgie.API.Data;
 using Budgie.API.Database;
 using Budgie.API.Models;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -140,15 +141,18 @@ public class Program
     private static void InitializeDatabase(WebApplication app)
     {
         using var scope = app.Services.CreateScope();
-        var dbContext = scope.ServiceProvider.GetRequiredService<BudgetContext>();
+        var context = scope.ServiceProvider.GetRequiredService<BudgetContext>();
 
         // Development and tests start from the sample data every time. Anywhere else, the data is real.
-        if (app.Environment.IsDevelopment() || app.Environment.EnvironmentName == "Test")
-        {
-            dbContext.Database.EnsureDeleted();
-        }
+        var hasSampleData = app.Environment.IsDevelopment() || app.Environment.EnvironmentName == "Test";
+        if (hasSampleData) context.Database.EnsureDeleted();
 
-        // Creates the tables only if there are none. It doesn't change existing ones: that needs migrations.
-        dbContext.Database.EnsureCreated();
+        ExistingTables.MarkAsMigrated(context);
+        context.Database.Migrate();
+
+        if (hasSampleData)
+        {
+            SampleData.Add(context, Path.Combine(app.Environment.ContentRootPath, "Data", "SeedData"));
+        }
     }
 }

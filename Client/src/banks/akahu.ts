@@ -2,6 +2,7 @@ import { apiFetch, apiRequest } from "@/api";
 import type { IntegrationKey, Transaction } from "@/types";
 import type { Bank } from ".";
 import { getAkahuCategory } from "./akahuCategories";
+import { findTransfers } from "./transfers";
 
 // The parts of Akahu's API that are used here: https://developers.akahu.nz
 interface AkahuAccount {
@@ -13,6 +14,7 @@ interface AkahuAccount {
 }
 
 export interface AkahuTransaction {
+  _id: string;
   date: string;
   description: string;
   amount: number;
@@ -40,6 +42,7 @@ export const mapAkahuTransaction = (
 ): Transaction => ({
   id,
   userId,
+  bankId: transaction._id,
   date: transaction.date,
   description: transaction.description,
   amount: transaction.amount,
@@ -64,10 +67,7 @@ const getAccounts = async (key: string) => {
 };
 
 /** Everything that Akahu allows: from two years before the personal app was made. */
-const getTransactions = async (
-  { accountId, key }: IntegrationKey,
-  userId: number,
-) => {
+const getAccountTransactions = async (accountId: string, key: string) => {
   const params = new URLSearchParams({ account: accountId });
   const transactions: AkahuTransaction[] = [];
   let cursor: string | null | undefined;
@@ -80,10 +80,42 @@ const getTransactions = async (
     transactions.push(...page.items);
     cursor = page.cursor?.next;
   } while (cursor);
+  return transactions;
+};
 
-  return transactions
+const getTransactions = async (
+  { accountIds, key }: IntegrationKey,
+  userId: number,
+) => {
+  const accounts = await Promise.all(
+    accountIds.map(async (accountId) => ({
+      accountId,
+      transactions: await getAccountTransactions(accountId, key),
+    })),
+  );
+
+  const transfers = findTransfers(
+    accounts.flatMap(({ accountId, transactions }) =>
+      transactions.map(({ _id, date, amount, type, category }) => ({
+        bankId: _id,
+        accountId,
+        date,
+        amount,
+        // Akahu gives purchases and wages a category.
+        canBeTransfer: type === "TRANSFER" || !category,
+      })),
+    ),
+  );
+
+  return accounts
+    .flatMap(({ transactions }) => transactions)
     .sort((a, b) => b.date.localeCompare(a.date))
-    .map((t, id) => mapAkahuTransaction(t, id, userId));
+    .map((transaction, id) => {
+      const mapped = mapAkahuTransaction(transaction, id, userId);
+      return transfers.has(transaction._id)
+        ? { ...mapped, categoryId: "transfer", isInternal: true }
+        : mapped;
+    });
 };
 
 /** New Zealand's banks. Akahu doesn't accept requests from browsers, so they go through src/akahuServer.ts. */

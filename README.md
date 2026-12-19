@@ -29,7 +29,10 @@ Budgie is a personal budgeting tool designed to help individuals easily track th
 - Transactions from a connected bank are fetched when they're needed, and never stored or logged. From Up they go
   straight to the browser. From New Zealand banks they come through [Akahu](https://www.akahu.nz), and pass through
   Budgie's server, because Akahu doesn't accept requests from browsers.
+- If you choose a category for a bank transaction, Budgie keeps the choice and the bank's id for the transaction, and
+  nothing else about it.
 - Bank keys are encrypted before they're stored, and passwords are hashed.
+- Deleting your account deletes everything it holds.
 
 The app's privacy page lists everything that's kept, and what isn't protected. Change
 `Client/src/app/(site)/privacy/page.tsx` whenever that changes.
@@ -52,9 +55,27 @@ Then open http://localhost:3000. Keep `.env`: without its `SECRET_KEY`, a stored
 1. Make a profile at [my.akahu.nz](https://my.akahu.nz). On its Developers page, create a personal app. It's free, and
    gives access to your own accounts only, from two years back.
 2. On the same page, next to Accounts, choose Add, then your bank.
-3. In Budgie, choose Add data, then Connect a bank, and paste in the two tokens.
+3. In Budgie, choose Add data, then Connect a bank, paste in the two tokens, and tick your accounts.
 
 Akahu refreshes the data about once a day.
+
+With several accounts, Budgie leaves out money moved between them. Akahu doesn't say where money went, so this is a
+guess: the same amount out of one and into another within three days, and not a purchase. Choose a category for the
+transaction if the guess is wrong.
+
+### Update
+
+```bash
+git pull && docker compose up -d --build
+```
+
+The database's tables are updated when it starts. Back it up first:
+`docker compose exec db pg_dump -U postgres budgie > budgie.sql`. That file holds your transactions, so keep it safe.
+
+### Images
+
+`.github/workflows/images.yml` tests each push to `master`, then publishes `ghcr.io/liam-e/budgie-api` and
+`ghcr.io/liam-e/budgie-client`. The client's image expects the API at `http://api:8080`.
 
 ## Development setup
 
@@ -107,6 +128,16 @@ Akahu refreshes the data about once a day.
 ### Backend
 
 The backend is built using .NET Core API, and it is responsible for handling transactions, user authentication, and interacting with the database. You can find the backend code in the `Budgie.API` folder.
+
+To change the tables, change the models, then make a migration and read it before you commit it. Budgie runs new ones
+when it starts:
+
+```bash
+dotnet tool install --global dotnet-ef --version 9.0.0
+cd Budgie.API && dotnet ef migrations add <Name>
+```
+
+Run the tests with `dotnet test Budgie.sln`. They need Docker.
 
 ### Frontend
 

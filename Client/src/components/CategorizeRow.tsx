@@ -1,25 +1,10 @@
-import { useMutation } from "@tanstack/react-query";
-import { apiRequest } from "@/api";
-import { useRefetch } from "@/queries";
-import type { Category, Transaction } from "@/types";
-import { message } from "@/utils/message";
+import { useSetCategory } from "@/queries";
+import type { Transaction } from "@/types";
 import CategorySelector from "./CategorySelector";
 import TransactionRow from "./TransactionRow";
 
 const CategorizeRow = ({ transaction }: { transaction: Transaction }) => {
-  const refetchTransactions = useRefetch("transactions");
-
-  const update = useMutation({
-    mutationFn: (category: Category) =>
-      apiRequest(`/Transactions/${transaction.id}`, {
-        method: "PUT",
-        body: JSON.stringify({ ...transaction, categoryId: category.id }),
-      }),
-    onSuccess: async (_, category) => {
-      await refetchTransactions();
-      message(`Category set to ${category.name}.`);
-    },
-  });
+  const update = useSetCategory(transaction);
 
   return (
     <div className="grid grid-cols-1 items-center sm:grid-cols-[1fr_17rem]">
